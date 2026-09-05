@@ -2,7 +2,7 @@
 ## Title:|cffd6266cFastOpen|r
 ## Notes: Auto Open Items
 ## Author: BloodDragon2580
-## Version: 12.4
+## Version: 12.7
 ## IconTexture: Interface\AddOns\FastOpen\Media\Texture\logo
 ## SavedVariables: FastOpenProfile
 
@@ -10,9 +10,22 @@ embeds.xml
 locale\locale.xml
 
 settings\private.lua
-settings\data.lua 
+settings\data.lua
+settings\expansions\classic.lua
+settings\expansions\burning_crusade.lua
+settings\expansions\wrath_of_the_lich_king.lua
+settings\expansions\cataclysm.lua
+settings\expansions\mists_of_pandaria.lua
+settings\expansions\warlords_of_draenor.lua
+settings\expansions\legion.lua
+settings\expansions\battle_for_azeroth.lua
+settings\expansions\shadowlands.lua
+settings\expansions\dragonflight.lua
+settings\expansions\the_war_within.lua
+settings\expansions\midnight.lua
 settings\button.lua
 settings\profile.lua
+settings\controlpanel.lua
 settings\events.lua
 core.lua
 settings\item.lua
