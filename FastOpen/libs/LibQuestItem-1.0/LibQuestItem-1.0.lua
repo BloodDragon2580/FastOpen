@@ -1,4 +1,4 @@
-local MAJOR, MINOR = "LibQuestItem-1.0", tonumber("30") or 999 -- ES increased version to take over all older instances
+local MAJOR, MINOR = "LibQuestItem-1.0", tonumber("31") or 999 -- ES increased version to take over all older instances
 local LibQuestItem = LibStub:NewLibrary(MAJOR, MINOR)
 
 if not LibQuestItem then return end -- no need to update
@@ -17,9 +17,10 @@ local select = _G.select
 local tonumber	= _G.tonumber
 local tostring	= _G.tostring
 
-local GetContaineritemId = _G.GetContaineritemId or _G.C_Item.GetContaineritemId
-local GetContainerNumSlots = _G.GetContainerNumSlots or _G.C_Item.GetContainerNumSlots
-local GetInventoryitemId = _G.GetInventoryitemId or _G.C_Item.GetInventoryitemId
+local GetContainerItemID = C_Container.GetContainerItemID
+local GetContainerNumSlots = C_Container.GetContainerNumSlots
+local GetContainerItemQuestInfo = C_Container.GetContainerItemQuestInfo
+local GetInventoryItemID = _G.GetInventoryItemID
 local GetInventorySlotInfo = _G.GetInventorySlotInfo or _G.GetInventorySlotInfo
 local GetItemInfo = _G.GetItemInfo or _G.C_Item.GetItemInfo
 local GetItemSpell = _G.GetItemSpell or _G.C_Item.GetItemSpell
@@ -53,7 +54,7 @@ local activeQuestItems = {}
 local questItemSpells = {}
 local questItemText = {}
 
-local bagIds = { KEYRING_CONTAINER, 0, 1, 2, 3, 4 }
+local bagIds = { 0, 1, 2, 3, 4, 5 } -- Retail character bags including reagent bag
 
 local inventorySlots = {
 	(GetInventorySlotInfo("HeadSlot")),
@@ -133,7 +134,10 @@ local function ScanBags()
 		if size then
 			for slotid = 1, size do
 				local itemId = GetContainerItemID(bagid, slotid)
-				local isQuestItem, questId, isActive = GetContainerItemQuestInfo(bagid, slotid)
+				local questInfo = GetContainerItemQuestInfo(bagid, slotid)
+				local isQuestItem = questInfo and questInfo.isQuestItem
+				local questId = questInfo and questInfo.questID
+				local isActive = questInfo and questInfo.isActive
 				
 				if itemId and (isQuestItem or IsQuestItem(itemId)) then
 					questItems[itemId] = true
@@ -172,31 +176,32 @@ local function ScanInventory()
 	end
 end
 
-local function ScanQuestLog()	
+local function ScanQuestLog()
 	for questIndex = 1, C_QuestLog.GetNumQuestLogEntries() do
-		--Special/usable items
-		local itemLink = GetQuestLogSpecialItemInfo(questIndex)
-		if itemLink then
-			local itemId = getbaseid(itemLink)
-			questItems[itemId] = true
-			usableQuestItems[itemId] = GetItemSpell(itemId) or true
-			activeQuestItems[itemId] = true
-			questItemText[itemId] = C_QuestLog.GetInfo(questIndex)
-      questItemText[itemId] = questItemText[itemId][title]
-		end
-		
-		--Required items (to complete quest). The player may not actually have this item (yet).
-		for leaderIndex = 1, GetNumQuestLeaderBoards(questIndex) do
-			local objectiveText, type, finished = GetQuestLogLeaderBoard(leaderIndex, questIndex)
-			if type == "item" then
-				local itemName, completed, total = string.match(objectiveText, questItemsNeededPattern)
-				if itemName then
-					--print(("%s - %s - %s"):format(itemName, completed, total), GetItemInfo(itemName))
-					local itemLink = select(2, GetItemInfo(itemName))
-					if itemLink then
-						local itemId = getbaseid(itemLink)
-						local questName = C_QuestLog.GetInfo(questIndex).title
-						questItemText[itemId] = questName .. " - " .. objectiveText
+		local questInfo = C_QuestLog.GetInfo(questIndex)
+		if questInfo and not questInfo.isHeader and questInfo.questID then
+			-- Special/useable quest items visible on the objective tracker.
+			local itemLink = GetQuestLogSpecialItemInfo(questIndex)
+			local itemId = itemLink and getbaseid(itemLink)
+			if itemId then
+				questItems[itemId] = true
+				usableQuestItems[itemId] = GetItemSpell(itemId) or true
+				activeQuestItems[itemId] = true
+				questItemText[itemId] = questInfo.title
+			end
+
+			-- Objectives use quest IDs with C_QuestLog.GetQuestObjectives.
+			local objectives = C_QuestLog.GetQuestObjectives(questInfo.questID) or {}
+			for _, objective in ipairs(objectives) do
+				local objectiveText = objective.text
+				if objective.type == "item" and objectiveText then
+					local itemName = string.match(objectiveText, questItemsNeededPattern)
+					if itemName then
+						local _, link = GetItemInfo(itemName)
+						local requiredItemId = link and getbaseid(link)
+						if requiredItemId then
+							questItemText[requiredItemId] = (questInfo.title or "") .. " - " .. objectiveText
+						end
 					end
 				end
 			end

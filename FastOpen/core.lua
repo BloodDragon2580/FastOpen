@@ -1,6 +1,5 @@
 local _
 local assert = _G.assert
-local ARTIFACT_RELIC_TALENT_AVAILABLE = _G.ARTIFACT_RELIC_TALENT_AVAILABLE; assert(ARTIFACT_RELIC_TALENT_AVAILABLE ~= nil,'ARTIFACT_RELIC_TALENT_AVAILABLE')
 local C_Garrison = _G.C_Garrison; assert(C_Garrison ~= nil,'C_Garrison')
 local C_Reputation = _G.C_Reputation; assert(C_Reputation ~= nil,'C_Reputation')
 local C_TooltipInfo = _G.C_TooltipInfo; assert(C_TooltipInfo ~= nil,'C_TooltipInfo')
@@ -10,18 +9,18 @@ local debugprofilestop = _G.debugprofilestop; assert(debugprofilestop ~= nil,'de
 local ERR_SPELL_FAILED_REAGENTS_GENERIC = _G.ERR_SPELL_FAILED_REAGENTS_GENERIC; assert(ERR_SPELL_FAILED_REAGENTS_GENERIC ~= nil,'ERR_SPELL_FAILED_REAGENTS_GENERIC')
 local ExpandAllFactionHeaders = _G.ExpandAllFactionHeaders or _G.C_Reputation.ExpandAllFactionHeaders; assert(ExpandAllFactionHeaders ~= nil,'ExpandAllFactionHeaders')
 local format = _G.format; assert(format ~= nil,'format')
-local GetArchaeologyRaceInfo = _G.GetArchaeologyRaceInfo; assert(GetArchaeologyRaceInfo ~= nil,'GetArchaeologyRaceInfo')
+local GetArchaeologyRaceInfo = _G.GetArchaeologyRaceInfo -- optional legacy archaeology API
 local GetCVar = _G.GetCVar; assert(GetCVar ~= nil,'GetCVar')
-local GetFactionInfo = _G.GetFactionInfo or _G.C_CreatureInfo.GetFactionInfo; assert(GetFactionInfo ~= nil,'GetFactionInfo')
-local GetFactionInfoByID = _G.GetFactionInfoByID or _G.C_CreatureInfo.GetFactionInfo; assert(GetFactionInfoByID ~= nil,'GetFactionInfoByID')
+-- Retail reputation API returns FactionData tables. C_CreatureInfo.GetFactionInfo
+-- describes a race's Horde/Alliance affiliation and is not a reputation fallback.
 local GetChatWindowInfo = _G.GetChatWindowInfo; assert(GetChatWindowInfo ~= nil,'GetChatWindowInfo')
 local GetItemCount = _G.GetItemCount or _G.C_Item.GetItemCount; assert(GetItemCount ~= nil,'GetItemCount')
 local GetItemInfo = _G.GetItemInfo or _G.C_Item.GetItemInfo; assert(GetItemInfo ~= nil,'GetItemInfo')
 local GetItemSpell = _G.GetItemSpell or _G.C_Item.GetItemSpell; assert(GetItemSpell ~= nil,'GetItemSpell')
 local GetMinimapZoneText = _G.GetMinimapZoneText; assert(GetMinimapZoneText ~= nil,'GetMinimapZoneText')
-local GetNumArchaeologyRaces = _G.GetNumArchaeologyRaces; assert(GetNumArchaeologyRaces ~= nil,'GetNumArchaeologyRaces')
-local GetNumFactions = _G.GetNumFactions or _G.C_Reputation.GetNumFactions; assert(GetNumFactions ~= nil,'GetNumFactions')
-local GetSpellCooldown = _G.GetSpellCooldown or _G.C_Spell.GetSpellCooldown; assert(GetSpellCooldown ~= nil,'GetSpellCooldown')
+local GetNumArchaeologyRaces = _G.GetNumArchaeologyRaces -- optional legacy archaeology API
+local GetNumFactions = C_Reputation.GetNumFactions; assert(GetNumFactions ~= nil,'C_Reputation.GetNumFactions')
+local GetSpellCooldown = _G.C_Spell.GetSpellCooldown; assert(GetSpellCooldown ~= nil,'C_Spell.GetSpellCooldown')
 local GetSpellInfo = _G.GetSpellInfo or _G.C_Spell.GetSpellName; assert(GetSpellInfo ~= nil,'GetSpellInfo')
 local GetTime = _G.GetTime; assert(GetTime ~= nil,'GetTime')
 local gsub = _G.gsub; assert(gsub ~= nil,'gsub')
@@ -30,9 +29,10 @@ local ipairs = _G.ipairs; assert(ipairs ~= nil,'ipairs')
 local IsPlayerSpell = _G.IsPlayerSpell; assert(IsPlayerSpell ~= nil,'IsPlayerSpell')
 local ITEM_OPENABLE = _G.ITEM_OPENABLE; assert(ITEM_OPENABLE ~= nil,'ITEM_OPENABLE')
 local ITEM_SPELL_TRIGGER_ONUSE = _G.ITEM_SPELL_TRIGGER_ONUSE; assert(ITEM_SPELL_TRIGGER_ONUSE ~= nil,'ITEM_SPELL_TRIGGER_ONUSE')
-local LE_FOLLOWER_TYPE_SHIPYARD_6_2 = Enum.GarrisonFollowerType.FollowerType_6_0_Boat; assert(LE_FOLLOWER_TYPE_SHIPYARD_6_2 ~= nil,'LE_FOLLOWER_TYPE_SHIPYARD_6_2')
-local LE_GARRISON_TYPE_6_0 = Enum.GarrisonType.Type_6_0_Garrison or Enum.GarrisonType.Type_6_0; assert(LE_GARRISON_TYPE_6_0 ~= nil,'LE_GARRISON_TYPE_6_0')
-local LE_GARRISON_TYPE_7_0 = Enum.GarrisonType.Type_7_0_Garrison or Enum.GarrisonType.Type_7_0; assert(LE_GARRISON_TYPE_7_0 ~= nil,'LE_GARRISON_TYPE_7_0')
+-- Legacy garrison/shipyard data is optional; absence must not prevent addon loading.
+local LE_FOLLOWER_TYPE_SHIPYARD_6_2 = Enum.GarrisonFollowerType and Enum.GarrisonFollowerType.FollowerType_6_0_Boat
+local LE_GARRISON_TYPE_6_0 = Enum.GarrisonType and (Enum.GarrisonType.Type_6_0_Garrison or Enum.GarrisonType.Type_6_0)
+local LE_GARRISON_TYPE_7_0 = Enum.GarrisonType and (Enum.GarrisonType.Type_7_0_Garrison or Enum.GarrisonType.Type_7_0)
 local LibStub = _G.LibStub; assert(LibStub ~= nil,'LibStub')
 local math = _G.math; assert(math ~= nil,'math')
 local NUM_CHAT_WINDOWS = _G.NUM_CHAT_WINDOWS; assert(NUM_CHAT_WINDOWS ~= nil,'NUM_CHAT_WINDOWS')
@@ -104,7 +104,7 @@ end
 function FastOpen:GetLinesFromTooltipData(tooltipData)
   if not tooltipData then return {} end
   local lines = {}
-  for i, line in ipairs(tooltipData.lines) do
+  for i, line in ipairs(tooltipData.lines or {}) do
     lines[i] = line
   end
   return lines
@@ -351,9 +351,9 @@ local HERALD_ANNOUNCED = {}
 function FastOpen:CheckBuilding(toCheck)
   if not FastOpen.AceDB.profile.herald then return end
   if toCheck then C_Garrison.RequestLandingPageShipmentInfo(); return; end
-  if C_Garrison.HasGarrison(LE_GARRISON_TYPE_6_0) then
+  if LE_GARRISON_TYPE_6_0 and C_Garrison.HasGarrison(LE_GARRISON_TYPE_6_0) then
     local buildings = C_Garrison.GetBuildings(LE_GARRISON_TYPE_6_0)
-    local numBuildings = #buildings
+    local numBuildings = buildings and #buildings or 0
     if(numBuildings > 0) then
       for i = 1, numBuildings do
         local buildingID = buildings[i].buildingID;
@@ -367,7 +367,7 @@ function FastOpen:CheckBuilding(toCheck)
       end
     end
   end
-  if C_Garrison.HasGarrison(LE_GARRISON_TYPE_7_0) then
+  if LE_GARRISON_TYPE_7_0 and C_Garrison.HasGarrison(LE_GARRISON_TYPE_7_0) then
     local followerShipments = C_Garrison.GetFollowerShipments(LE_GARRISON_TYPE_7_0)
     if followerShipments then
       for i = 1, #followerShipments do
@@ -411,10 +411,11 @@ function FastOpen:CheckBuilding(toCheck)
         for talentIndex, talent in ipairs(treeInfo.talents) do
           if talent.selected and not HERALD_ANNOUNCED[talent.perkSpellID] and FastOpen.T_INSTA_WQ[talent.perkSpellID] then
             local ability = GetSpellInfo(talent.perkSpellID)
-            local _, duration = GetSpellCooldown(talent.perkSpellID)
+            local cooldownInfo = GetSpellCooldown(talent.perkSpellID)
+            local duration = cooldownInfo and cooldownInfo.duration
             local count = GetItemCount(FastOpen.T_INSTA_WQ[talent.perkSpellID])
             local name = GetItemInfo(FastOpen.T_INSTA_WQ[talent.perkSpellID])
-            if duration == 0 and name then
+            if duration == 0 and name and ability then
               local txt = " " .. RGB_RED .. ERR_SPELL_FAILED_REAGENTS_GENERIC .. " " .. RGB_YELLOW .. name
               self:PrintToActive((TALENT_ANNOUNCE):format(ability) .. ((count == 0) and txt or ""))
               HERALD_ANNOUNCED[talent.perkSpellID] = true
@@ -424,14 +425,18 @@ function FastOpen:CheckBuilding(toCheck)
       end
     end    
   end
-  for i = 1, GetNumArchaeologyRaces() do
-    local raceName, _, _, have, required = GetArchaeologyRaceInfo(i)
-    if raceName and (required > 0) and (have >= required) and not HERALD_ANNOUNCED[raceName] then
-      self:PrintToActive((ARCHAELOGY_ANNOUNCE):format(raceName))
-      HERALD_ANNOUNCED[raceName] = true
+  -- Archaeology APIs can be absent on some client variants. Do not abort
+  -- the entire notification pass if that optional feature is unavailable.
+  if GetNumArchaeologyRaces and GetArchaeologyRaceInfo then
+    for i = 1, (GetNumArchaeologyRaces() or 0) do
+      local raceName, _, _, have, required = GetArchaeologyRaceInfo(i)
+      if raceName and required and required > 0 and have and have >= required and not HERALD_ANNOUNCED[raceName] then
+        self:PrintToActive((ARCHAELOGY_ANNOUNCE):format(raceName))
+        HERALD_ANNOUNCED[raceName] = true
+      end
     end
   end
-  if not HERALD_ANNOUNCED["shipyard"] then
+  if LE_FOLLOWER_TYPE_SHIPYARD_6_2 and not HERALD_ANNOUNCED["shipyard"] then
     local activeShips, maxShips = C_Garrison.GetNumFollowers(LE_FOLLOWER_TYPE_SHIPYARD_6_2), 0
     local _,_,_,_,_,shipyardRank = C_Garrison.GetOwnedBuildingInfo(98)
     if shipyardRank == 1 then 
@@ -451,16 +456,14 @@ function FastOpen:CheckBuilding(toCheck)
   ExpandAllFactionHeaders()
   local nF = GetNumFactions()
   local paragon = {}
-  for i=1, nF do
-    local name, _, _, _, _, value, _, _, header, _, _, _, _, id = GetFactionInfo(i)
-    if name and not header and id then
+  for i = 1, nF do
+    local data = C_Reputation.GetFactionDataByIndex(i)
+    if data and data.name and not data.isHeader and data.factionID then
+      local id = data.factionID
       if C_Reputation.IsFactionParagon(id) then
-        local reward = false
-        local top
-        value, top, _, reward = C_Reputation.GetFactionParagonInfo(id)
-        while (value and top and (value > top)) do value = value - top end
+        local _, _, _, reward = C_Reputation.GetFactionParagonInfo(id)
         if reward and not HERALD_ANNOUNCED[id] then
-          table.insert(paragon,name)
+          table.insert(paragon, data.name)
           HERALD_ANNOUNCED[id] = true
         end
       end
@@ -488,10 +491,11 @@ function FastOpen:CompressText(text)
 end
 function FastOpen:GetReputation(name)
   local fID = T_REPS[name]; if not fID then return end
-  local _, _, level, _, top, value = GetFactionInfoByID(fID)
+  local data = C_Reputation.GetFactionDataByID(fID)
+  if not data then return end
   local reward
   if C_Reputation.IsFactionParagon(fID) then _, _, _, reward = C_Reputation.GetFactionParagonInfo(fID) end
-  return level, top, value, reward
+  return data.reaction, data.nextReactionThreshold, data.currentStanding, reward
 end
 local T_timers = {}
 function FastOpen:TimerFire(name,period,...)

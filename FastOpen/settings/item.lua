@@ -5,7 +5,7 @@ local BACKPACK_CONTAINER = _G.BACKPACK_CONTAINER; assert(BACKPACK_CONTAINER ~= n
 local C_PetJournal = _G.C_PetJournal; assert(C_PetJournal ~= nil,'C_PetJournal')
 local format = _G.format; assert(format ~= nil,'format')
 local GetContainerItemID = _G.GetContainerItemID or C_Container.GetContainerItemID; assert(GetContainerItemID ~= nil,'GetContainerItemID')
-local GetContainerItemInfo = _G.GetContainerItemInfo or C_Container.GetContainerItemInfo; assert(GetContainerItemInfo ~= nil,'GetContainerItemInfo')
+local GetContainerItemInfo = C_Container.GetContainerItemInfo; assert(GetContainerItemInfo ~= nil,'C_Container.GetContainerItemInfo')
 local GetContainerItemLink = _G.GetContainerItemLink or C_Container.GetContainerItemLink; assert(GetContainerItemLink ~= nil,'GetContainerItemLink')
 local GetContainerNumSlots = _G.GetContainerNumSlots or C_Container.GetContainerNumSlots; assert(GetContainerNumSlots ~= nil,'GetContainerNumSlots')
 local GetItemCount = _G.GetItemCount or _G.C_Item.GetItemCount; assert(GetItemCount ~= nil,'GetItemCount')
@@ -378,14 +378,12 @@ function FastOpen:ItemShow(itemID,prio)
   end
   local isGlow = (prio == P.PRI_POPUP) or nil
   local itemCount = GetItemCount(itemID)
-  local itemTexture = GetContainerItemInfo(bagID, slotID)
+  local itemInfo = GetContainerItemInfo(bagID, slotID)
+  local itemTexture = itemInfo and itemInfo.iconFileID
   if not itemTexture then
     self:BlacklistItem(false,itemID)
     self:ItemShowRestart()
     return
-  end
-  if type(itemTexture) == "table" then
-    itemTexture = itemTexture.iconFileID
   end
   local mtext = format(P.MACRO_ACTIVE,itemID)
   local mtarget = nil 
@@ -437,8 +435,8 @@ function FastOpen:ItemShow(itemID,prio)
   end
 end
 function FastOpen:ItemCD(itemID)
-  local startTime, duration, enable = GetItemCooldown(itemID)
-  return not (startTime == 0)
+  local startTime, duration = GetItemCooldown(itemID)
+  return (startTime or 0) > 0 and (duration or 0) > 0
 end
 function FastOpen:ItemShowNew()
   self.preClick = nil

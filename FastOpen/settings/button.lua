@@ -403,7 +403,7 @@ function FastOpen:ButtonHotKey(key)
 end
 function FastOpen:ButtonOnUpdate(bt,start,duration)
   if not bt.timer then return end
-  if (start > 0) and (duration > 0) then
+  if (start or 0) > 0 and (duration or 0) > 0 then
     local expire = start + duration
     if bt.expire == nil or bt.expire < expire then
       bt.expire = expire
@@ -415,7 +415,7 @@ function FastOpen:ButtonOnUpdate(bt,start,duration)
           if self.itemID and self:IsShown() then
             local start, duration, enable = GetItemCooldown(self.itemID)
             local cd = 0
-            if (start > 0) and (duration > 0) then cd = (start - GetTime()) + duration end
+            if (start or 0) > 0 and (duration or 0) > 0 then cd = (start - GetTime()) + duration end
             if (cd > 0) then
               local update,txt = FastOpen:SecondsToString(cd)
               self.update = update

@@ -8,7 +8,7 @@ local GameTooltip_SetDefaultAnchor_Exists = _G.GameTooltip_SetDefaultAnchor; ass
 local GetCVar = _G.GetCVar; assert(GetCVar ~= nil,'GetCVar')
 local GetItemCount = _G.GetItemCount or _G.C_Item.GetItemCount; assert(GetItemCount ~= nil,'GetItemCount')
 local GetItemInfo = _G.GetItemInfo or _G.C_Item.GetItemInfo; assert(GetItemInfo ~= nil,'GetItemInfo')
-local GetItemIcon = _G.GetItemIcon or function(itemId) return select(10, GetItemInfo(itemId)) end; assert(GetItemIcon ~= nil,'GetItemIcon')
+local GetItemIcon = _G.C_Item.GetItemIconByID; assert(GetItemIcon ~= nil,'C_Item.GetItemIconByID')
 local GetQuestLogIndexByID = C_QuestLog.GetLogIndexForQuestID; assert(GetQuestLogIndexByID ~= nil,'GetQuestLogIndexByID')
 local GetScreenWidth = _G.GetScreenWidth; assert(GetScreenWidth ~= nil,'GetScreenWidth')
 local hooksecurefunc = _G.hooksecurefunc; assert(hooksecurefunc ~= nil,'hooksecurefunc')
